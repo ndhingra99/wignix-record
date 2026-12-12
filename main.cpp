@@ -24,6 +24,10 @@ static QString pidPath()
 
 int main(int argc, char **argv)
 {
+    /* follow the desktop scale (Xft.dpi / 96) even without
+     * QT_ENABLE_HIGHDPI_SCALING; slop and ffmpeg work in device pixels */
+    QCoreApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
+    QCoreApplication::setAttribute(Qt::AA_UseHighDpiPixmaps);
     QApplication app(argc, argv);
     app.setQuitOnLastWindowClosed(false);
 
@@ -44,7 +48,7 @@ int main(int argc, char **argv)
 
     /* the pointer becomes a crosshair; Escape cancels */
     QProcess slop;
-    slop.start(QStringLiteral("slop"), { QStringLiteral("-f"), QStringLiteral("%x %y %w %h"), QStringLiteral("-b"), QStringLiteral("2"),
+    slop.start(QStringLiteral("slop"), { QStringLiteral("-f"), QStringLiteral("%x %y %w %h"), QStringLiteral("-b"), QString::number(qRound(2 * app.devicePixelRatio())),
                                          QStringLiteral("-c"), QStringLiteral("0,0,0,1"), QStringLiteral("-o"), QStringLiteral("-q") });
     slop.waitForFinished(-1);
     if (slop.exitCode() != 0)

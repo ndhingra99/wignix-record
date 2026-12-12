@@ -2,6 +2,7 @@
 #include "recorder.h"
 
 #include <QApplication>
+#include <QtMath>
 #include <QScreen>
 #include <QDir>
 #include <QDateTime>
@@ -103,10 +104,20 @@ static QWidget *bar(const QRect &r)
     return w;
 }
 
+/* The capture area is in device pixels (slop, x11grab); widgets are placed
+ * in Qt's logical pixels. Rounded outwards, so the frame never covers any
+ * of the captured area. */
+static QRect logicalRect(const QRect &d)
+{
+    const qreal r = qApp->devicePixelRatio();
+    const int l = qFloor(d.x() / r), t = qFloor(d.y() / r);
+    return QRect(l, t, qCeil((d.x() + d.width()) / r) - l, qCeil((d.y() + d.height()) / r) - t);
+}
+
 /* Four thin black bars just outside the capture rectangle. */
 void Recorder::showFrame()
 {
-    const QRect a = m_area;
+    const QRect a = logicalRect(m_area);
     m_frame << bar(QRect(a.x() - FRAME, a.y() - FRAME, a.width() + 2 * FRAME, FRAME))
             << bar(QRect(a.x() - FRAME, a.y() + a.height(), a.width() + 2 * FRAME, FRAME))
             << bar(QRect(a.x() - FRAME, a.y(), FRAME, a.height()))
